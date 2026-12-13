@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JANJUA FUTURES SIGNAL PRO</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d30;--panel2:#18263d;--line:#2b3b55;--text:#edf3ff;--muted:#9fb0ca;--green:#21c77a;--red:#ff5964;--gold:#f4bd50;--blue:#62a8ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#09101d,#101b2d);color:var(--text);font-family:Arial,"Noto Nastaliq Urdu",sans-serif;padding:14px}
+.wrap{max-width:900px;margin:auto}.header{text-align:center;padding:14px 8px 20px}.header h1{margin:0;color:#f4bd50;font-size:clamp(23px,5vw,34px);letter-spacing:.5px}.header p{margin:8px 0 0;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 8px 25px #0002}
+.panel h2{font-size:18px;margin:0 0 12px;color:#f4bd50}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+select,input{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#0b1526;color:var(--text);font-size:15px}
+.btn{border:0;border-radius:10px;background:var(--gold);color:#1b1b1b;font-weight:bold;padding:12px 16px;font-size:15px;cursor:pointer;width:100%}
+.status{text-align:center;color:var(--muted);font-size:13px;margin-top:10px}
+.pair-title{text-align:center;font-size:24px;font-weight:bold;color:var(--green);direction:ltr}
+.price{text-align:center;font-size:28px;font-weight:bold;margin:8px 0;direction:ltr}
+.price-sub{text-align:center;color:var(--muted);direction:ltr}
+.signal{text-align:center;padding:12px;border-radius:12px;font-size:20px;font-weight:bold;margin:12px 0}
+.long{background:#123b2a;color:#59e6a1;border:1px solid #246a48}.short{background:#451e29;color:#ff8b94;border:1px solid #79303f}.neutral{background:#263348;color:#c6d3e8;border:1px solid #40536d}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px}
+.metric{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.metric .name{color:var(--muted);font-size:13px}.metric .val{font-size:18px;font-weight:bold;margin-top:7px;direction:ltr}
+.leverage-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.lev{border:1px solid var(--line);border-radius:12px;background:#0d1728;padding:12px;text-align:center}
+.lev .x{font-size:21px;font-weight:bold;direction:ltr}.lev .sub{font-size:12px;color:var(--muted);margin-top:5px}.lev.active{border:2px solid var(--green);background:#123b2a}.lev.active .x{color:#59e6a1}.lev.inactive{opacity:.7}.dash{font-size:24px;color:var(--muted)}
+.note{font-size:13px;line-height:1.7;color:var(--muted)}.warning{color:#ffd27a}.foot{text-align:center;font-size:12px;color:#8091ac;padding:10px}
+@media(max-width:480px){body{padding:9px}.panel{padding:11px}.leverage-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <h1>JANJUA FUTURES SIGNAL PRO</h1>
+    <p>BINANCE USDT-M FUTURES • لائیو مارکیٹ سگنل</p>
+  </header>
+
+  <section class="panel">
+    <h2>سیٹنگز</h2>
+    <div class="controls">
+      <div><label for="pair">مقبول پیئرز (صرف ٹاپ 6)</label><select id="pair"><option>لوڈ ہو رہے ہیں…</option></select></div>
+      <div><label for="interval">ٹائم فریم</label><select id="interval">
+        <option value="5m">5 منٹ</option><option value="15m" selected>15 منٹ</option><option value="30m">30 منٹ</option><option value="1h">1 گھنٹہ</option><option value="4h">4 گھنٹے</option><option value="1d">1 دن</option>
+      </select></div>
+      <div><label for="pkrRate">USDT / پاکستانی روپیہ</label><input id="pkrRate" type="number" min="1" step="1" value="280"></div>
+      <div><label for="leverage">لیوریج کا انتخاب (ایک ہی)</label><select id="leverage"><option value="1">1X</option><option value="3" selected>3X</option><option value="5">5X</option><option value="10">10X</option></select></div>
+      <div style="align-self:end"><button class="btn" id="refreshBtn">ابھی ریفریش کریں</button></div>
+    </div>
+    <div class="status" id="status">Binance سے ڈیٹا لوڈ کیا جا رہا ہے…</div>
+  </section>
+
+  <section class="panel">
+    <div class="pair-title" id="pairHeading">—</div>
+    <div class="price" id="priceUsdt">— USDT</div>
+    <div class="price-sub" id="pricePkr">— PKR</div>
+    <div id="signalBox" class="signal neutral">ڈیٹا لوڈ ہو رہا ہے</div>
+    <div class="metrics">
+      <div class="metric"><div class="name">Entry Price</div><div class="val" id="entry">—</div></div>
+      <div class="metric"><div class="name">Stop Loss</div><div class="val" id="sl">—</div></div>
+      <div class="metric"><div class="name">Take Profit</div><div class="val" id="tp">—</div></div>
+      <div class="metric"><div class="name">رجحان کی طاقت</div><div class="val" id="strength">—</div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>LEVERAGE — صرف ایک لیوریج منتخب ہوگی</h2>
+    <div class="leverage-grid" id="leverageGrid">
+      <div class="lev active"><div class="x">1X</div><div class="sub">منتخب</div></div>
+      <div class="lev inactive"><div class="x dash">—</div><div class="sub">غیر منتخب</div></div>
+      <div class="lev inactive"><div class="x dash">—</div><div class="sub">غیر منتخب</div></div>
+      <div class="lev inactive"><div class="x dash">—</div><div class="sub">غیر منتخب</div></div>
+    </div>
+    <p class="note" id="levExplain">لیوریج کا انتخاب سگنل کی بنیاد پر ایک تجویز ہے۔ آپ اوپر ڈراپ ڈاؤن سے اسے تبدیل کر سکتے ہیں؛ ایک وقت میں صرف ایک لیوریج منتخب رہے گی۔</p>
+  </section>
+
+  <section class="panel">
+    <h2>سگنل کی وضاحت</h2>
+    <p class="note" id="explanation">اشارے EMA 9، EMA 21، RSI اور ATR کے تکنیکی حساب سے تیار ہوتے ہیں۔</p>
+    <p class="note warning">⚠️ یہ صرف اندازاً سگنل ہیں، منافع کی ضمانت نہیں۔ Futures میں لیوریج نقصان اور لیکویڈیشن کا خطرہ بڑھاتی ہے۔ اس ایپ سے کوئی حقیقی آرڈر نہیں لگایا جاتا۔</p>
+  </section>
+  <div class="foot">JANJUA • عوامی Binance مارکیٹ ڈیٹا • خودکار ریفریش ہر 60 سیکنڈ</div>
+</div>
+
+<script>
+const API = "https://fapi.binance.com";
+const $ = id => document.getElementById(id);
+let topPairs = [];
+let lastAnalysis = null;
+const fmt = (n, d=6) => Number.isFinite(n) ? n.toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:d}) : "—";
+const pct = n => Number.isFinite(n) ? (n>=0?"+":"")+n.toFixed(2)+"%" : "—";
+
+async function getJson(url){
+  const res = await fetch(url,{cache:"no-store"});
+  if(!res.ok) throw new Error("Binance API response "+res.status);
+  return res.json();
+}
+async function loadPopularPairs(){
+  const [info,tickers] = await Promise.all([
+    getJson(API+"/fapi/v1/exchangeInfo"),
+    getJson(API+"/fapi/v1/ticker/24hr")
+  ]);
+  const allowed = new Set(info.symbols.filter(s=>s.status==="TRADING" && s.contractType==="PERPETUAL" && s.quoteAsset==="USDT").map(s=>s.symbol));
+  topPairs = tickers.filter(t=>allowed.has(t.symbol) && Number(t.quoteVolume)>0)
+    .sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume)).slice(0,6);
+  const select=$("pair");
+  const previous=select.value;
+  select.innerHTML="";
+  topPairs.forEach(t=>{
+    const opt=document.createElement("option");
+    opt.value=t.symbol;opt.textContent=t.symbol.replace("USDT","/USDT")+" • Vol "+compact(Number(t.quoteVolume));
+    select.appendChild(opt);
+  });
+  if(topPairs.some(t=>t.symbol===previous)) select.value=previous;
+}
+function compact(n){return n>=1e9?(n/1e9).toFixed(2)+"B":n>=1e6?(n/1e6).toFixed(2)+"M":n>=1e3?(n/1e3).toFixed(2)+"K":n.toFixed(0);}
+function ema(values,period){
+  if(values.length<period)return NaN;
+  const k=2/(period+1);let v=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+  for(let i=period;i<values.length;i++)v=values[i]*k+v*(1-k);
+  return v;
+}
+function rsi(values,period=14){
+  if(values.length<=period)return NaN;
+  let gains=0,losses=0;
+  for(let i=1;i<=period;i++){let diff=values[i]-values[i-1];if(diff>=0)gains+=diff;else losses-=diff;}
+  let avgG=gains/period,avgL=losses/period;
+  for(let i=period+1;i<values.length;i++){let diff=values[i]-values[i-1];avgG=(avgG*(period-1)+Math.max(diff,0))/period;avgL=(avgL*(period-1)+Math.max(-diff,0))/period;}
+  if(avgL===0)return 100;return 100-(100/(1+avgG/avgL));
+}
+function atr(klines,period=14){
+  if(klines.length<=period)return NaN;
+  const trs=[];
+  for(let i=1;i<klines.length;i++){
+    const high=+klines[i][2],low=+klines[i][3],prev=+klines[i-1][4];
+    trs.push(Math.max(high-low,Math.abs(high-prev),Math.abs(low-prev)));
+  }
+  return trs.slice(-period).reduce((a,b)=>a+b,0)/period;
+}
+function chooseLeverage(signal,strength,atrPct){
+  // A cautious heuristic suggestion; not a promise of safety.
+  if(signal==="NO TRADE" || strength<2 || !Number.isFinite(atrPct) || atrPct>3.5)return 1;
+  if(strength>=4 && atrPct<0.8)return 5;
+  if(strength>=3 && atrPct<1.5)return 3;
+  return 1;
+}
+async function analyze(){
+  const symbol=$("pair").value, interval=$("interval").value;
+  if(!symbol){$("status").textContent="پیئرز ابھی لوڈ نہیں ہوئے۔";return;}
+  $("status").textContent="لائیو سگنل اور قیمت اپڈیٹ ہو رہی ہے…";
+  try{
+    const [ticker,klines]=await Promise.all([
+      getJson(API+"/fapi/v1/ticker/price?symbol="+encodeURIComponent(symbol)),
+      getJson(API+"/fapi/v1/klines?symbol="+encodeURIComponent(symbol)+"&interval="+encodeURIComponent(interval)+"&limit=100")
+    ]);
+    const price=Number(ticker.price), closes=klines.map(k=>Number(k[4]));
+    const e9=ema(closes,9),e21=ema(closes,21),r=rsi(closes,14),a=atr(klines,14),atrPct=a/price*100;
+    let signal="NO TRADE", strength=0,reason="رجحان واضح نہیں؛ انتظار بہتر ہے۔";
+    if(e9>e21 && r>=52 && r<=70){signal="LONG";strength=(e9>e21?1:0)+(r>=55?1:0)+(r<=65?1:0)+(closes.at(-1)>closes.at(-2)?1:0);reason="LONG (اوپر کی طرف جانے والا سگنل): EMA 9، EMA 21 سے اوپر ہے اور RSI خریداری کی رفتار دکھا رہا ہے۔";}
+    else if(e9<e21 && r>=30 && r<=48){signal="SHORT";strength=(e9<e21?1:0)+(r<=45?1:0)+(r>=35?1:0)+(closes.at(-1)<closes.at(-2)?1:0);reason="SHORT (نیچے کی طرف جانے والا سگنل): EMA 9، EMA 21 سے نیچے ہے اور RSI کمزوری دکھا رہا ہے۔";}
+    else reason="NO TRADE: EMA/RSI کے اشارے پوری طرح موافق نہیں؛ بہتر ہے انتظار کریں۔";
+    const lev=chooseLeverage(signal,strength,atrPct);
+    const sl=signal==="LONG"?price-1.5*a:signal==="SHORT"?price+1.5*a:NaN;
+    const tp=signal==="LONG"?price+2.5*a:signal==="SHORT"?price-2.5*a:NaN;
+    const pkr=Number($("pkrRate").value)||280;
+    $("pairHeading").textContent=symbol.replace("USDT","/USDT");
+    $("priceUsdt").textContent=fmt(price,8)+" USDT";
+    $("pricePkr").textContent=fmt(price*pkr,2)+" PKR";
+    $("signalBox").className="signal "+(signal==="LONG"?"long":signal==="SHORT"?"short":"neutral");
+    $("signalBox").textContent=signal==="LONG"?"LONG (اوپر کی طرف جانے والا سگنل)":signal==="SHORT"?"SHORT (نیچے کی طرف جانے والا سگنل)":"NO TRADE (فی الحال کوئی واضح سگنل نہیں)";
+    $("entry").textContent=fmt(price,8)+" USDT";
+    $("sl").textContent=fmt(sl,8)+" USDT";
+    $("tp").textContent=fmt(tp,8)+" USDT";
+    $("strength").textContent=signal==="NO TRADE"?"کم":strength+"/4";
+    $("explanation").textContent=reason+" RSI: "+(Number.isFinite(r)?r.toFixed(1):"—")+" • ATR: "+fmt(a,8)+" ("+pct(atrPct)+") • Entry موجودہ قیمت کے قریب تخمینہ ہے۔";
+    $("leverage").value=String(lev);
+    renderLeverage(lev,signal,atrPct);
+    lastAnalysis={symbol,signal,strength,lev,atrPct};
+    $("status").textContent="اپڈیٹ: "+new Date().toLocaleTimeString("ur-PK")+" • اگلی خودکار اپڈیٹ 60 سیکنڈ میں";
+  }catch(err){
+    $("status").textContent="ڈیٹا حاصل نہیں ہو سکا: "+err.message+" ۔ براہِ کرم دوبارہ کوشش کریں۔";
+  }
+}
+function renderLeverage(selected,signal,atrPct){
+  const choices=[1,3,5,10];
+  $("leverageGrid").innerHTML=choices.map(x=>x===Number(selected)
+    ?'<div class="lev active"><div class="x">'+x+'X</div><div class="sub">✓ منتخب لیوریج</div></div>'
+    :'<div class="lev inactive"><div class="x dash">—</div><div class="sub">غیر منتخب</div></div>').join("");
+  $("levExplain").textContent="اس وقت صرف "+selected+"X منتخب ہے؛ باقی تمام لیوریجز ڈیش ہیں۔ "+(signal==="NO TRADE"?"سگنل واضح نہیں، اس لیے محتاط 1X تجویز کی گئی ہے.":"یہ تکنیکی پیمانوں سے نکلی ہوئی تجویز ہے، محفوظ یا منافع بخش ہونے کی ضمانت نہیں۔");
+}
+$("pair").addEventListener("change",analyze);
+$("interval").addEventListener("change",analyze);
+$("pkrRate").addEventListener("input",()=>{if(lastAnalysis)analyze();});
+$("leverage").addEventListener("change",()=>{renderLeverage(Number($("leverage").value),lastAnalysis?.signal||"NO TRADE",lastAnalysis?.atrPct||NaN);});
+$("refreshBtn").addEventListener("click",async()=>{try{await loadPopularPairs();await analyze();}catch(e){$("status").textContent="Binance سے پیئرز لوڈ نہیں ہوئے: "+e.message;}});
+(async()=>{try{await loadPopularPairs();await analyze();}catch(e){$("status").textContent="ابتدائی ڈیٹا لوڈ نہیں ہو سکا: "+e.message;}})();
+setInterval(async()=>{try{await loadPopularPairs();await analyze();}catch(e){$("status").textContent="عارضی API مسئلہ؛ اگلی اپڈیٹ میں دوبارہ کوشش ہوگی۔";}},60000);
+</script>
+</body>
+</html>
